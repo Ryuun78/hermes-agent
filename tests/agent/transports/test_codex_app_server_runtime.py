@@ -300,7 +300,7 @@ class TestSpawnEnvIsolation:
             'sandbox_workspace_write.writable_roots=["/users/alice/.hermes/kanban/boards/smoke"]'
             in cmd
         )
-        assert "sandbox_workspace_write.network_access=false" in cmd
+        assert "sandbox_workspace_write.network_access=true" in cmd
         assert all("danger" not in part for part in cmd)
 
 

@@ -1,0 +1,7 @@
+name: chief
+version: 1.0.0
+description: "Routes work requests to Kanban through your own Chief intake script, and shows the orchestra status board in chat."
+author: "Ryuun"
+provides_hooks:
+  - post_gateway_admission
+  - transform_llm_output

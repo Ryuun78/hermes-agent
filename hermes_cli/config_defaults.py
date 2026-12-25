@@ -1,3 +1,4 @@
+# health: allow FILE_LINES -- one documented fork-only key (kanban.record_gate); a split would conflict with every upstream update
 """Default configuration data for Hermes Agent: DEFAULT_CONFIG and OPTIONAL_ENV_VARS.
 
 Pure-data leaf module — must not import from hermes_cli.config. Comments are the user-facing
@@ -1825,6 +1826,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # kanban_create is called from a session with a persistent delivery channel. Disable for
         # profiles that prefer explicit kanban_notify-subscribe calls per task.
         "auto_subscribe_on_create": True,
+        # Refuse to complete a card marked `record_required: Y` until its result names a document
+        # number (2026-DEV-173) or a .md path. HERMES_RECORD_GATE=1 also turns it on.
+        "record_gate": False,
         # Poll and deliver Kanban subscriptions from this gateway. Disable on profiles that do
         # not own notification subscriptions to avoid an idle five-second board probe.
         "notify_in_gateway": True,

@@ -10,6 +10,7 @@ import contextvars
 import errno
 import json
 import logging
+import math
 import os
 import re
 import subprocess
@@ -1180,6 +1181,23 @@ def _cron_inactivity_seconds() -> float:
         return 600.0
 
 
+def _job_inactivity_seconds(job: dict) -> float:
+    """Inactivity limit for one job: its own ``timeout_seconds`` (alias ``cron_timeout_seconds``),
+    else the global :func:`_cron_inactivity_seconds`. 0 = unlimited; a bad value falls back."""
+    for key in ("timeout_seconds", "cron_timeout_seconds"):
+        value = job.get(key)
+        if value in (None, ""):
+            continue
+        try:
+            seconds = float(value)
+        except (ValueError, TypeError):
+            seconds = -1.0
+        if math.isfinite(seconds) and seconds >= 0:
+            return seconds
+        logger.warning("Job '%s': invalid %s=%r; using the global cron timeout", job.get("id", "?"), key, value)
+    return _cron_inactivity_seconds()
+
+
 def _get_parallel_pool(max_workers: Optional[int]) -> concurrent.futures.ThreadPoolExecutor:
     """Return (or create) the persistent parallel pool for the ACTIVE profile.
 
@@ -1851,8 +1869,13 @@ def _run_agent_with_watchdog(
     worker_state: Optional[dict] = None,
 ) -> dict:
     """Run ``agent.run_conversation`` on a worker thread under the inactivity (not wall-clock)
-    watchdog: default 600s, override HERMES_CRON_TIMEOUT, 0 = unlimited."""
-    _cron_timeout = _cron_inactivity_seconds()
+    watchdog: default 600s, override per job (``timeout_seconds``) or globally
+    (HERMES_CRON_TIMEOUT), 0 = unlimited."""
+    _cron_timeout = _job_inactivity_seconds(job)
+    if _cron_timeout > 0 and agent is not None:
+        # The Codex app-server has its own per-turn deadline (600s): without this it stops a long
+        # job before the cron limit does.
+        agent.codex_app_server_turn_timeout = _cron_timeout
     _cron_inactivity_limit = _cron_timeout if _cron_timeout > 0 else None
     _POLL_INTERVAL = 5.0
     # Heartbeat the one-shot run_claim while alive: without it a long run looks like a dead owner

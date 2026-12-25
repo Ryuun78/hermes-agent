@@ -56,10 +56,11 @@ Use this skill when the user:
 
 **Location:** Set via `WIKI_PATH` environment variable (e.g. in `${HERMES_HOME:-~/.hermes}/.env`).
 
-If unset, defaults to `~/wiki`.
+If `WIKI_PATH` is unset but `OBSIDIAN_VAULT_PATH` is set, the Obsidian vault is the wiki
+root. If both are unset, it defaults to `~/wiki`.
 
 ```bash
-WIKI="${WIKI_PATH:-$HOME/wiki}"
+WIKI="${WIKI_PATH:-${OBSIDIAN_VAULT_PATH:-$HOME/wiki}}"
 ```
 
 The wiki is just a directory of markdown files — open it in Obsidian, VS Code, or
@@ -99,7 +100,7 @@ When the user has an existing wiki, **always orient yourself before doing anythi
 ③ **Scan recent `log.md`** — read the last 20-30 entries to understand recent activity.
 
 ```bash
-WIKI="${WIKI_PATH:-$HOME/wiki}"
+WIKI="${WIKI_PATH:-${OBSIDIAN_VAULT_PATH:-$HOME/wiki}}"
 # Orientation reads at session start
 read_file "$WIKI/SCHEMA.md"
 read_file "$WIKI/index.md"
@@ -119,7 +120,7 @@ at hand before creating anything new.
 
 When the user asks to create or start a wiki:
 
-1. Determine the wiki path (from `$WIKI_PATH` env var, or ask the user; default `~/wiki`)
+1. Determine the wiki path (from `$WIKI_PATH`, then `$OBSIDIAN_VAULT_PATH`, or ask the user; default `~/wiki`)
 2. Create the directory structure above
 3. Ask the user what domain the wiki covers — be specific
 4. Write `SCHEMA.md` customized to the domain (see template below)
@@ -445,8 +446,8 @@ For best results:
 - Enable "Wikilinks" in Obsidian settings (usually on by default)
 - Install Dataview plugin for queries like `TABLE tags FROM "entities" WHERE contains(tags, "company")`
 
-If using the Obsidian skill alongside this one, set `OBSIDIAN_VAULT_PATH` to the
-same directory as the wiki path.
+If using the Obsidian skill alongside this one, set `OBSIDIAN_VAULT_PATH` to the vault and
+leave `WIKI_PATH` unset, unless the wiki lives elsewhere. When both are set, `WIKI_PATH` wins.
 
 ### Obsidian Headless (servers and headless machines)
 

@@ -802,6 +802,15 @@ def _transform_codex_reply(agent, turn, turn_id: Any) -> dict[str, Any]:
             "pre_transform_response": public_pre_transform(agent, pre_transform)}
 
 
+def _codex_turn_timeout_kwargs(agent) -> dict[str, float]:
+    """``turn_timeout`` set by the cron scheduler for a job with its own inactivity limit; empty
+    keeps ``run_turn``'s default deadline."""
+    timeout = getattr(agent, "codex_app_server_turn_timeout", None)
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
+        return {}
+    return {"turn_timeout": float(timeout)}
+
+
 def run_codex_app_server_turn(agent, *, user_message: str, original_user_message: Any, messages: list[dict[str, Any]],
                               effective_task_id: str, should_review_memory: bool = False,
                               turn_id: Any = None) -> dict[str, Any]:
@@ -820,7 +829,7 @@ def run_codex_app_server_turn(agent, *, user_message: str, original_user_message
         turn = agent._codex_session.run_turn(
             user_input=user_message,
             model=wire_model, reasoning_effort=_codex_turn_effort(agent, wire_model),
-            service_tier=_codex_turn_service_tier(agent))
+            service_tier=_codex_turn_service_tier(agent), **_codex_turn_timeout_kwargs(agent))
     except Exception as exc:
         logger.exception("codex app-server turn failed")
         _close_codex_session(agent)
